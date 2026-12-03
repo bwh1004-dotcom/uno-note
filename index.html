@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>🔒</title>
+<style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0f2a44;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center}
+form{width:min(320px,88vw);text-align:center}input{width:100%;box-sizing:border-box;padding:14px;font-size:17px;border:0;border-radius:10px;margin:14px 0 10px}
+button{width:100%;padding:13px;font-size:16px;border:0;border-radius:10px;background:#18a999;color:#fff}#m{min-height:22px;font-size:14px;opacity:.85}label{font-size:14px;opacity:.8}</style></head>
+<body><form id="f"><div style="font-size:42px">🔒</div><input id="p" type="password" placeholder="비밀번호" autocomplete="current-password"><button>열기</button><div id="m"></div></form>
+<script>
+function NK(s){const C='rRseEfaqQtTdwWczxvg'.split(''),V=['k','o','i','O','j','p','u','P','h','hk','ho','hl','y','n','nj','np','nl','b','m','ml','l'],T=['','r','R','rt','s','sw','sg','e','f','fr','fa','fq','ft','fx','fv','fg','a','q','qt','t','T','d','w','c','z','x','v','g'],J=['r','R','rt','s','sw','sg','e','E','f','fr','fa','fq','ft','fx','fv','fg','a','q','Q','qt','t','T','d','w','W','c','z','x','v','g'];let o='';for(const ch of s.normalize('NFC')){const c=ch.charCodeAt(0);if(c>=0xAC00&&c<=0xD7A3){const i=c-0xAC00;o+=C[Math.floor(i/588)]+V[Math.floor(i%588/28)]+T[i%28]}else if(c>=0x3131&&c<=0x314E)o+=J[c-0x3131];else if(c>=0x314F&&c<=0x3163)o+=V[c-0x314F];else o+=ch}return o}
+const $=id=>document.getElementById(id),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),dec=new TextDecoder(),enc=new TextEncoder();
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('k',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=no});
+const get=async k=>{const d=await idb();return new Promise(ok=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})};
+const put=async(k,v)=>{const d=await idb();return new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=ok})};
+const clr=async()=>{const d=await idb();return new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').clear();t.oncomplete=ok})};
+const J=async u=>(await fetch(u,{cache:'no-store'})).json(),B=async u=>new Uint8Array(await (await fetch(u,{cache:'no-store'})).arrayBuffer());
+const op=async(k,b)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12)));
+async function sw(){if(!('serviceWorker' in navigator))throw 'sw';await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller)await new Promise(ok=>{navigator.serviceWorker.addEventListener('controllerchange',ok,{once:true});setTimeout(ok,3000)})}
+async function run(dk,mf){await put('dk',dk);await put('mf',mf);await sw();
+  const html=dec.decode(await op(dk,await B('d/'+mf.main+'.bin')));
+  try{sessionStorage.setItem('blAuth',mf.auth)}catch(e){}
+  const inj='<script>window.MOBILE_BUILD=1;window.mbLock=async function(){try{sessionStorage.clear()}catch(e){}await new Promise(function(r){var q=indexedDB.deleteDatabase("k");q.onsuccess=q.onerror=q.onblocked=r});location.reload()};<\/script>';
+  document.open();document.write(html.replace(/<head>/i,'<head>'+inj));document.close()}
+async function auto(){try{const h=await J('d/h.json'),dk=await get('dk'),mf=await get('mf'),b=await get('b');
+  if(dk&&mf&&b===h.b){await run(dk,mf);return true}}catch(e){}return false}
+$('f').onsubmit=async e=>{e.preventDefault();$('m').textContent='여는 중…';
+  try{const k=await J('k.json'),h=await J('d/h.json');
+    const tp=async s=>{const base=await crypto.subtle.importKey('raw',enc.encode(s),'PBKDF2',false,['deriveKey']);
+      const wk=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub64(k.s),iterations:k.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+      return crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(k.iv)},wk,ub64(k.c))};
+    const v=$('p').value;let pk8;try{pk8=await tp(NK(v))}catch(x){if(NK(v)===v)throw x;pk8=await tp(v)}
+    const pk=await crypto.subtle.importKey('pkcs8',pk8,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+    const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},pk,ub64(h.w));
+    const dk=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    const mf=JSON.parse(dec.decode(await op(dk,await B('d/'+h.x+'.bin'))));
+    await clr();await put('b',h.b);await run(dk,mf)}
+  catch(err){$('m').textContent=err==='sw'?'이 브라우저는 지원하지 않아요 (사파리·크롬 최신)':'비밀번호가 맞지 않아요'}};
+auto();
+</script></body></html>
