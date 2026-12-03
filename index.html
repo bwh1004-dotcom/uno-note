@@ -4,7 +4,7 @@
 <style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#303136;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center}
 form{width:min(320px,88vw);text-align:center}input{width:100%;box-sizing:border-box;padding:14px;font-size:17px;border:0;border-radius:10px;margin:14px 0 10px}
 button{width:100%;padding:13px;font-size:16px;border:0;border-radius:10px;background:#FFB703;color:#222;font-weight:700}#m{min-height:22px;font-size:14px;opacity:.85}label{font-size:14px;opacity:.8}</style></head>
-<body><form id="f"><img src="i/192.png" alt="" style="width:84px;height:84px;border-radius:20px"><input id="p" type="password" placeholder="비밀번호" autocomplete="current-password"><button>열기</button><div id="m"></div></form>
+<body><form id="f"><img src="i/192.png" alt="" style="width:84px;height:84px;border-radius:20px"><div style="position:relative"><input id="p" type="text" placeholder="비밀번호 (한글·영문 다 돼요)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" style="-webkit-text-security:disc;text-security:disc;padding-right:52px"><span id="eye" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:20px;color:#555;cursor:pointer;padding:6px">◉</span></div><button>열기</button><div id="m"></div></form>
 <script>
 function NK(s){const C='rRseEfaqQtTdwWczxvg'.split(''),V=['k','o','i','O','j','p','u','P','h','hk','ho','hl','y','n','nj','np','nl','b','m','ml','l'],T=['','r','R','rt','s','sw','sg','e','f','fr','fa','fq','ft','fx','fv','fg','a','q','qt','t','T','d','w','c','z','x','v','g'],J=['r','R','rt','s','sw','sg','e','E','f','fr','fa','fq','ft','fx','fv','fg','a','q','Q','qt','t','T','d','w','W','c','z','x','v','g'];let o='';for(const ch of s.normalize('NFC')){const c=ch.charCodeAt(0);if(c>=0xAC00&&c<=0xD7A3){const i=c-0xAC00;o+=C[Math.floor(i/588)]+V[Math.floor(i%588/28)]+T[i%28]}else if(c>=0x3131&&c<=0x314E)o+=J[c-0x3131];else if(c>=0x314F&&c<=0x3163)o+=V[c-0x314F];else o+=ch}return o}
 const $=id=>document.getElementById(id),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),dec=new TextDecoder(),enc=new TextEncoder();
@@ -23,6 +23,7 @@ async function run(dk,mf){await put('dk',dk);await put('mf',mf);await sw();
   document.open();document.write(html.replace(/<head>/i,'<head>'+inj));document.close()}
 async function auto(){try{const h=await J('d/h.json'),dk=await get('dk'),mf=await get('mf'),b=await get('b');
   if(dk&&mf&&b===h.b){await run(dk,mf);return true}}catch(e){}return false}
+$('eye').onclick=()=>{const s=$('p').style,h=s.webkitTextSecurity==='none';s.webkitTextSecurity=s.textSecurity=h?'disc':'none';$('eye').textContent=h?'◉':'○'};
 $('f').onsubmit=async e=>{e.preventDefault();$('m').textContent='여는 중…';
   try{const k=await J('k.json'),h=await J('d/h.json');
     const tp=async s=>{const base=await crypto.subtle.importKey('raw',enc.encode(s),'PBKDF2',false,['deriveKey']);
