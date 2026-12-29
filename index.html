@@ -12,20 +12,28 @@ const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('k',1);r.onupgradenee
 const get=async k=>{const d=await idb();return new Promise(ok=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})};
 const put=async(k,v)=>{const d=await idb();return new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=ok})};
 const clr=async()=>{const d=await idb();return new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').clear();t.oncomplete=ok})};
-const J=async u=>(await fetch(u,{cache:'no-store'})).json(),B=async u=>new Uint8Array(await (await fetch(u,{cache:'no-store'})).arrayBuffer());
+const J=async u=>(await fetch(u,{cache:'no-store'})).json(),B=async u=>{const r=await fetch(u);if(!r.ok)throw 'net';return new Uint8Array(await r.arrayBuffer())};
 const op=async(k,b)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12)));
-async function sw(){if(!('serviceWorker' in navigator))throw 'sw';await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
-  if(!navigator.serviceWorker.controller)await new Promise(ok=>{navigator.serviceWorker.addEventListener('controllerchange',ok,{once:true});setTimeout(ok,3000)})}
-async function run(dk,mf){await put('dk',dk);await put('mf',mf);await sw();
-  const html=dec.decode(await op(dk,await B('d/'+mf.main+'.bin')));
+const ping=()=>new Promise(ok=>{const c=navigator.serviceWorker.controller;if(!c)return ok(0);const ch=new MessageChannel();ch.port1.onmessage=e=>ok(e.data&&e.data.v||0);try{c.postMessage({t:'r'},[ch.port2])}catch(e){return ok(0)}setTimeout(()=>ok(0),1500)});
+async function sw(){if(!('serviceWorker' in navigator))throw 'sw';const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  let v=await ping();if(v<2){try{await reg.update()}catch(e){}
+    await new Promise(ok=>{navigator.serviceWorker.addEventListener('controllerchange',ok,{once:true});setTimeout(ok,3500)});v=await ping()}
+  return v>=2}
+async function run(dk,ik,mf){await put('dk',dk);await put('ik',ik);await put('mf',mf);await put('last',Date.now());
+  const ok=await sw();let rl=null;try{rl=sessionStorage.getItem('swr')}catch(e){}
+  if(!ok&&!rl){try{sessionStorage.setItem('swr','1')}catch(e){}location.reload();return new Promise(()=>{})}
+  const html=dec.decode(await op(dk,await B(mf.main+'?b='+mf.b)));
   try{sessionStorage.setItem('blAuth',mf.auth)}catch(e){}
-  const inj='<link rel="icon" href="i/32.png"><link rel="apple-touch-icon" href="i/180.png"><link rel="manifest" href="m.json"><meta name="theme-color" content="#303136"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="uno note"><script>window.MOBILE_BUILD=1;window.mbLock=async function(){try{sessionStorage.clear()}catch(e){}await new Promise(function(r){var q=indexedDB.deleteDatabase("k");q.onsuccess=q.onerror=q.onblocked=r});location.reload()};<\/script>';
+  const inj='<link rel="icon" href="i/32.png"><link rel="apple-touch-icon" href="i/180.png"><link rel="manifest" href="m.json"><meta name="theme-color" content="#303136"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="uno note"><script>window.MOBILE_BUILD=2;window.mbLock=async function(){try{sessionStorage.clear()}catch(e){}await new Promise(function(r){var q=indexedDB.deleteDatabase("k");q.onsuccess=q.onerror=q.onblocked=r});location.reload()};window.mbPrefetch=async function(cb){var mf=await new Promise(function(ok){var r=indexedDB.open("k",1);r.onsuccess=function(){var q=r.result.transaction("k").objectStore("k").get("mf");q.onsuccess=function(){ok(q.result)};q.onerror=function(){ok(null)}};r.onerror=function(){ok(null)}});if(!mf)return{n:0,bad:0,all:0};var L=Object.keys(mf.f).filter(function(p){return mf.f[p].indexOf("g/")===0}),i=0,n=0,bad=0;async function w(){while(i<L.length){var p=L[i++];try{var r=await fetch(p.split("/").map(encodeURIComponent).join("/"));if(!r.ok)bad++;else await r.arrayBuffer()}catch(e){bad++}n++;cb&&cb(n,L.length,bad)}}await Promise.all([w(),w(),w(),w()]);return{n:n,bad:bad,all:L.length}};<\/script>';
   document.open();document.write(html.replace(/<head>/i,'<head>'+inj));document.close()}
-async function auto(){try{const h=await J('d/h.json'),dk=await get('dk'),mf=await get('mf'),b=await get('b');
-  if(dk&&mf&&b===h.b){await run(dk,mf);return true}}catch(e){}return false}
+async function auto(){try{let h=null;try{h=await J('c/h.json')}catch(e){}
+  const dk=await get('dk'),ik=await get('ik'),mf=await get('mf'),b=await get('b'),last=await get('last');
+  let days=7;try{const v=localStorage.getItem('mbLockDays');if(v!==null&&v!==''&&!isNaN(+v))days=+v}catch(e){}
+  if(dk&&days>0&&last&&Date.now()-last>days*864e5){await clr();$('m').textContent=days+'일 넘게 안 써서 잠갔어요';return false}
+  if(dk&&ik&&mf&&b&&(!h||b===h.b)){await run(dk,ik,mf);return true}}catch(e){}return false}
 $('eye').onclick=()=>{const s=$('p').style,h=s.webkitTextSecurity==='none';s.webkitTextSecurity=s.textSecurity=h?'disc':'none';$('eye').textContent=h?'◉':'○'};
 $('f').onsubmit=async e=>{e.preventDefault();$('m').textContent='여는 중…';
-  try{const k=await J('k.json'),h=await J('d/h.json');
+  try{const k=await J('k.json'),h=await J('c/h.json');
     const tp=async s=>{const base=await crypto.subtle.importKey('raw',enc.encode(s),'PBKDF2',false,['deriveKey']);
       const wk=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub64(k.s),iterations:k.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
       return crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(k.iv)},wk,ub64(k.c))};
@@ -33,8 +41,9 @@ $('f').onsubmit=async e=>{e.preventDefault();$('m').textContent='여는 중…';
     const pk=await crypto.subtle.importKey('pkcs8',pk8,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
     const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},pk,ub64(h.w));
     const dk=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-    const mf=JSON.parse(dec.decode(await op(dk,await B('d/'+h.x+'.bin'))));
-    await clr();await put('b',h.b);await run(dk,mf)}
-  catch(err){$('m').textContent=err==='sw'?'이 브라우저는 지원하지 않아요 (사파리·크롬 최신)':'비밀번호가 맞지 않아요'}};
+    const mf=JSON.parse(dec.decode(await op(dk,await B(h.x+'?b='+h.b))));
+    const ik=await crypto.subtle.importKey('raw',ub64(mf.ik),'AES-GCM',false,['decrypt']);delete mf.ik;
+    await clr();await put('b',h.b);await run(dk,ik,mf)}
+  catch(err){$('m').textContent=err==='sw'?'이 브라우저는 지원하지 않아요 (사파리·크롬 최신)':(err==='net'||err instanceof TypeError)?'전파가 약해요 — 잠시 뒤 다시 눌러 주세요':'비밀번호가 맞지 않아요'}};
 auto();
 </script></body></html>
